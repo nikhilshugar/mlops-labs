@@ -40,53 +40,52 @@ def load_data(path):
     return pd.read_csv(path, sep=";")
 
 
-if __name__ == "__main__":
-    warnings.filterwarnings("ignore")
-    np.random.seed(40)
-
-    # local copy of the data, so runs don't depend on the internet
-    data = load_data(DATA_PATH)
-
-    # Split the data into training and test sets. (0.75, 0.25) split.
-    train, test = train_test_split(data)
-
-    # The predicted column is "quality" which is a scalar from [3, 9]
+def split_data(data):
+    """75/25 train/test split with a fixed seed, so every run uses the same split."""
+    train, test = train_test_split(data, random_state=40)
     train_x = train.drop(["quality"], axis=1)
     test_x = test.drop(["quality"], axis=1)
-    train_y = train[["quality"]]
-    test_y = test[["quality"]]
+    return train_x, test_x, train[["quality"]], test[["quality"]]
 
-    alpha = float(sys.argv[1]) if len(sys.argv) > 1 else 0.5
-    l1_ratio = float(sys.argv[2]) if len(sys.argv) > 2 else 0.5
 
-    # all runs go into one named experiment instead of "Default"
-    mlflow.set_experiment(EXPERIMENT_NAME)
+def train_and_log(data, alpha, l1_ratio, nested=False, registered_model_name=None):
+    """
+    Trains one ElasticNet model in its own MLflow run and logs the settings,
+    metrics, dataset and model. Returns the run id and the test rmse.
+    """
+    train_x, test_x, train_y, test_y = split_data(data)
 
     # name the run after its settings so runs are easy to tell apart
-    with mlflow.start_run(run_name=f"alpha={alpha}, l1_ratio={l1_ratio}"):
+    with mlflow.start_run(run_name=f"alpha={alpha}, l1_ratio={l1_ratio}", nested=nested) as run:
         # record which data this run was trained on
         dataset = mlflow.data.from_pandas(data, source=DATA_PATH, name="winequality-red", targets="quality")
         mlflow.log_input(dataset, context="training")
 
         lr = ElasticNet(alpha=alpha, l1_ratio=l1_ratio, random_state=42)
         lr.fit(train_x, train_y)
+        rmse, mae, r2 = eval_metrics(test_y, lr.predict(test_x))
 
-        predicted_qualities = lr.predict(test_x)
+        print(f"Elasticnet model (alpha={alpha}, l1_ratio={l1_ratio}): RMSE={rmse:.4f}  MAE={mae:.4f}  R2={r2:.4f}")
 
-        (rmse, mae, r2) = eval_metrics(test_y, predicted_qualities)
+        mlflow.log_params({"alpha": alpha, "l1_ratio": l1_ratio})
+        mlflow.log_metrics({"rmse": rmse, "mae": mae, "r2": r2})
 
-        print(f"Elasticnet model (alpha={alpha:f}, l1_ratio={l1_ratio:f}):")
-        print(f"  RMSE: {rmse}")
-        print(f"  MAE: {mae}")
-        print(f"  R2: {r2}")
+        signature = infer_signature(train_x, lr.predict(train_x))
+        mlflow.sklearn.log_model(lr, name="model", signature=signature,
+                                 registered_model_name=registered_model_name)
 
-        mlflow.log_param("alpha", alpha)
-        mlflow.log_param("l1_ratio", l1_ratio)
-        mlflow.log_metric("rmse", rmse)
-        mlflow.log_metric("r2", r2)
-        mlflow.log_metric("mae", mae)
+        return run.info.run_id, rmse
 
-        predictions = lr.predict(train_x)
-        signature = infer_signature(train_x, predictions)
 
-        mlflow.sklearn.log_model(lr, name="model", signature=signature, registered_model_name=MODEL_NAME)
+if __name__ == "__main__":
+    warnings.filterwarnings("ignore")
+
+    # local copy of the data, so runs don't depend on the internet
+    data = load_data(DATA_PATH)
+
+    alpha = float(sys.argv[1]) if len(sys.argv) > 1 else 0.5
+    l1_ratio = float(sys.argv[2]) if len(sys.argv) > 2 else 0.5
+
+    # all runs go into one named experiment instead of "Default"
+    mlflow.set_experiment(EXPERIMENT_NAME)
+    train_and_log(data, alpha, l1_ratio, registered_model_name=MODEL_NAME)
