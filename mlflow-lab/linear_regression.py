@@ -48,10 +48,11 @@ def split_data(data):
     return train_x, test_x, train[["quality"]], test[["quality"]]
 
 
-def train_and_log(data, alpha, l1_ratio, nested=False, registered_model_name=None):
+def train_and_log(data, alpha, l1_ratio, nested=False):
     """
     Trains one ElasticNet model in its own MLflow run and logs the settings,
     metrics, dataset and model. Returns the run id and the test rmse.
+    Models are not registered here, only the best one from a sweep is.
     """
     train_x, test_x, train_y, test_y = split_data(data)
 
@@ -71,8 +72,9 @@ def train_and_log(data, alpha, l1_ratio, nested=False, registered_model_name=Non
         mlflow.log_metrics({"rmse": rmse, "mae": mae, "r2": r2})
 
         signature = infer_signature(train_x, lr.predict(train_x))
-        mlflow.sklearn.log_model(lr, name="model", signature=signature,
-                                 registered_model_name=registered_model_name)
+        model_info = mlflow.sklearn.log_model(lr, name="model", signature=signature)
+        # save where the model is stored, so the sweep can register it directly
+        mlflow.set_tag("model_uri", model_info.model_uri)
 
         return run.info.run_id, rmse
 
@@ -88,4 +90,4 @@ if __name__ == "__main__":
 
     # all runs go into one named experiment instead of "Default"
     mlflow.set_experiment(EXPERIMENT_NAME)
-    train_and_log(data, alpha, l1_ratio, registered_model_name=MODEL_NAME)
+    train_and_log(data, alpha, l1_ratio)

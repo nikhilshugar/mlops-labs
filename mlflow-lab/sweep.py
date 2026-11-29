@@ -3,6 +3,7 @@ import warnings
 import mlflow
 
 from linear_regression import DATA_PATH, EXPERIMENT_NAME, load_data, train_and_log
+from registry import promote_if_better
 
 # every combination of these becomes its own child run
 ALPHAS = [0.01, 0.05, 0.1, 0.5, 1.0]
@@ -13,7 +14,7 @@ def run_sweep(data, alphas=ALPHAS, l1_ratios=L1_RATIOS):
     """
     Trains one model per alpha / l1_ratio combination as child runs under one
     parent run, then asks MLflow for the child with the lowest rmse.
-    Returns the best run's id, settings and rmse.
+    Returns the best run's id, model uri, settings and rmse.
     """
     with mlflow.start_run(run_name="sweep") as parent:
         for alpha in alphas:
@@ -30,6 +31,7 @@ def run_sweep(data, alphas=ALPHAS, l1_ratios=L1_RATIOS):
 
         result = {
             "run_id": best["run_id"],
+            "model_uri": best["tags.model_uri"],
             "alpha": float(best["params.alpha"]),
             "l1_ratio": float(best["params.l1_ratio"]),
             "rmse": float(best["metrics.rmse"]),
@@ -49,4 +51,6 @@ def run_sweep(data, alphas=ALPHAS, l1_ratios=L1_RATIOS):
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     mlflow.set_experiment(EXPERIMENT_NAME)
-    run_sweep(load_data(DATA_PATH))
+    best = run_sweep(load_data(DATA_PATH))
+    # only the sweep winner is registered, and only if it beats the current champion
+    promote_if_better(best["model_uri"], best["rmse"])
