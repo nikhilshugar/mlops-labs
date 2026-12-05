@@ -1,0 +1,23 @@
+stages:
+  download:
+    cmd: python src/download.py
+    deps:
+      - src/common.py
+      - src/download.py
+    params:
+      - data.url
+    outs:
+      - data/raw/CC_GENERAL.csv
+
+  validate:
+    cmd: python src/validate.py
+    deps:
+      - src/common.py
+      - src/validate.py
+      - data/raw/CC_GENERAL.csv
+    params:
+      - features
+      - data.min_rows
+    metrics:
+      - reports/validation.json:
+          cache: false

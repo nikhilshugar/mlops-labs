@@ -1,0 +1,49 @@
+schema: '2.0'
+stages:
+  download:
+    cmd: python src/download.py
+    deps:
+    - path: src/common.py
+      hash: md5
+      md5: 85f5dbb063685bd1a19ef906dd8ecdef
+      size: 258
+    - path: src/download.py
+      hash: md5
+      md5: 565c8ab761cdb2f0d651c44ed2f4e574
+      size: 437
+    params:
+      params.yaml:
+        data.url: 
+          https://raw.githubusercontent.com/raminmohammadi/MLOps/main/Labs/Airflow_Labs/Lab_1/dags/data/file.csv
+    outs:
+    - path: data/raw/CC_GENERAL.csv
+      hash: md5
+      md5: 9f38ecac62d17b286b138db019dd2616
+      size: 893928
+  validate:
+    cmd: python src/validate.py
+    deps:
+    - path: data/raw/CC_GENERAL.csv
+      hash: md5
+      md5: 9f38ecac62d17b286b138db019dd2616
+      size: 893928
+    - path: src/common.py
+      hash: md5
+      md5: 85f5dbb063685bd1a19ef906dd8ecdef
+      size: 258
+    - path: src/validate.py
+      hash: md5
+      md5: 12ae9d789cb28226c19b62980e882472
+      size: 1853
+    params:
+      params.yaml:
+        data.min_rows: 100
+        features:
+        - BALANCE
+        - PURCHASES
+        - CREDIT_LIMIT
+    outs:
+    - path: reports/validation.json
+      hash: md5
+      md5: 8fec33f4edd1d603279024e5bca246d1
+      size: 104

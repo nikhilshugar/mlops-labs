@@ -1,0 +1,8 @@
+data:
+  url: https://raw.githubusercontent.com/raminmohammadi/MLOps/main/Labs/Airflow_Labs/Lab_1/dags/data/file.csv
+  min_rows: 100
+
+features:
+  - BALANCE
+  - PURCHASES
+  - CREDIT_LIMIT
