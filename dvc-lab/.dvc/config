@@ -2,3 +2,5 @@
     remote = local
 ['remote "local"']
     url = ../storage
+['remote "gcs"']
+    url = gs://nikhil-mlops-dvc-lab
