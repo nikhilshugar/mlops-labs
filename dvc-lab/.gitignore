@@ -1,3 +1,5 @@
-DVC_Lab/
-*.dvcignore
-*.json
+.venv/
+storage/
+__pycache__/
+.pytest_cache/
+*key*.json
