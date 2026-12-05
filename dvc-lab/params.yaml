@@ -6,3 +6,7 @@ features:
   - BALANCE
   - PURCHASES
   - CREDIT_LIMIT
+
+train:
+  n_clusters: 4
+  random_state: 42

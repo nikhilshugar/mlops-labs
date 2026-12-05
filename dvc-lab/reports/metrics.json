@@ -1,0 +1,7 @@
+{
+  "n_clusters": 4,
+  "silhouette": 0.5125,
+  "inertia": 74.2337,
+  "smallest_cluster": 428,
+  "largest_cluster": 5725
+}

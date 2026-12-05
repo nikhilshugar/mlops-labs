@@ -21,3 +21,38 @@ stages:
     metrics:
       - reports/validation.json:
           cache: false
+
+  preprocess:
+    cmd: python src/preprocess.py
+    deps:
+      - src/common.py
+      - src/preprocess.py
+      - data/raw/CC_GENERAL.csv
+      - reports/validation.json
+    params:
+      - features
+    outs:
+      - data/processed/features.csv
+      - models/scaler.pkl
+
+  train:
+    cmd: python src/train.py
+    deps:
+      - src/common.py
+      - src/train.py
+      - data/processed/features.csv
+    params:
+      - train
+    outs:
+      - models/kmeans.pkl
+
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+      - src/common.py
+      - src/evaluate.py
+      - data/processed/features.csv
+      - models/kmeans.pkl
+    metrics:
+      - reports/metrics.json:
+          cache: false

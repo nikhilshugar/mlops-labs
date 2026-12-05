@@ -5,8 +5,8 @@ stages:
     deps:
     - path: src/common.py
       hash: md5
-      md5: 85f5dbb063685bd1a19ef906dd8ecdef
-      size: 258
+      md5: 5e5e05c4da6095f7cf9e72dc0deedd69
+      size: 414
     - path: src/download.py
       hash: md5
       md5: 565c8ab761cdb2f0d651c44ed2f4e574
@@ -29,8 +29,8 @@ stages:
       size: 893928
     - path: src/common.py
       hash: md5
-      md5: 85f5dbb063685bd1a19ef906dd8ecdef
-      size: 258
+      md5: 5e5e05c4da6095f7cf9e72dc0deedd69
+      size: 414
     - path: src/validate.py
       hash: md5
       md5: 12ae9d789cb28226c19b62980e882472
@@ -47,3 +47,86 @@ stages:
       hash: md5
       md5: 8fec33f4edd1d603279024e5bca246d1
       size: 104
+  preprocess:
+    cmd: python src/preprocess.py
+    deps:
+    - path: data/raw/CC_GENERAL.csv
+      hash: md5
+      md5: 9f38ecac62d17b286b138db019dd2616
+      size: 893928
+    - path: reports/validation.json
+      hash: md5
+      md5: 8fec33f4edd1d603279024e5bca246d1
+      size: 104
+    - path: src/common.py
+      hash: md5
+      md5: 5e5e05c4da6095f7cf9e72dc0deedd69
+      size: 414
+    - path: src/preprocess.py
+      hash: md5
+      md5: 7d2e3fa965d43b1e5634386e7e46efe1
+      size: 929
+    params:
+      params.yaml:
+        features:
+        - BALANCE
+        - PURCHASES
+        - CREDIT_LIMIT
+    outs:
+    - path: data/processed/features.csv
+      hash: md5
+      md5: 781b8ec33c8249ac5690484cce892041
+      size: 519337
+    - path: models/scaler.pkl
+      hash: md5
+      md5: a56385d37cfab798940a5598a82233ae
+      size: 1087
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/processed/features.csv
+      hash: md5
+      md5: 781b8ec33c8249ac5690484cce892041
+      size: 519337
+    - path: src/common.py
+      hash: md5
+      md5: 5e5e05c4da6095f7cf9e72dc0deedd69
+      size: 414
+    - path: src/train.py
+      hash: md5
+      md5: 6f93bce33d96da9d5a9c1162870ed8dd
+      size: 712
+    params:
+      params.yaml:
+        train:
+          n_clusters: 4
+          random_state: 42
+    outs:
+    - path: models/kmeans.pkl
+      hash: md5
+      md5: d20c3d7ce8b99a5489a5997d2460e5f0
+      size: 36907
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+    - path: data/processed/features.csv
+      hash: md5
+      md5: 781b8ec33c8249ac5690484cce892041
+      size: 519337
+    - path: models/kmeans.pkl
+      hash: md5
+      md5: d20c3d7ce8b99a5489a5997d2460e5f0
+      size: 36907
+    - path: src/common.py
+      hash: md5
+      md5: 5e5e05c4da6095f7cf9e72dc0deedd69
+      size: 414
+    - path: src/evaluate.py
+      hash: md5
+      md5: 0070b383e713e133bcc171d439d95277
+      size: 1013
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: d8202bcd963328ca3fe8476b566ac320
+      size: 127
