@@ -9,10 +9,18 @@ from common import RAW_PATH, VALIDATION_REPORT, load_params
 
 def validate(df, features, min_rows):
     """
-    Checks the data before it is used. Returns a report with the row counts,
-    a list of problems and whether the data passed.
+    Checks the settings and the data before the data is used. Returns a report
+    with the row counts, a list of problems and whether the data passed.
     """
     problems = []
+
+    # check the settings from params.yaml first
+    if not isinstance(features, list) or not features:
+        problems.append("features must be a list of column names")
+    if not isinstance(min_rows, int) or min_rows < 1:
+        problems.append(f"min_rows must be a whole number of at least 1, got {min_rows}")
+    if problems:
+        return {"rows": len(df), "usable_rows": 0, "problems": problems, "passed": False}
 
     missing_columns = [col for col in features if col not in df.columns]
     if missing_columns:

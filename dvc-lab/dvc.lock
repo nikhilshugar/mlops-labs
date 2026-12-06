@@ -33,8 +33,8 @@ stages:
       size: 414
     - path: src/validate.py
       hash: md5
-      md5: 12ae9d789cb28226c19b62980e882472
-      size: 1853
+      md5: cd019906b8bbc5b58c25bcdb61a84913
+      size: 2306
     params:
       params.yaml:
         data.min_rows: 100
@@ -94,8 +94,8 @@ stages:
       size: 414
     - path: src/train.py
       hash: md5
-      md5: 0e6273f2818b9b1bebf59de37adcef6c
-      size: 924
+      md5: 12f2d31c37f5d9d6194fec6beea7d292
+      size: 1442
     params:
       params.yaml:
         train:

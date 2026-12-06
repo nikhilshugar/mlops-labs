@@ -100,9 +100,10 @@ for k in 3 4 5 6 7 8; do dvc exp run -n "k$k" -S "train.n_clusters=$k"; done
 dvc exp show --only-changed
 ```
 
-5. Check that bad data stops the pipeline. This asks for at least 100000 usable rows, which the data doesn't have:
+5. Check that a bad setting and bad data stop the pipeline. The first asks for 1 cluster, which can't be scored. The second asks for at least 100000 usable rows, which the data doesn't have:
 
 ```
+dvc exp run -n bad-k -S train.n_clusters=1
 dvc exp run -n bad-data -S data.min_rows=100000
 ```
 
@@ -111,6 +112,7 @@ dvc exp run -n bad-data -S data.min_rows=100000
 ```
 git restore params.yaml
 dvc repro
+dvc metrics show
 ```
 
 7. Run the tests:
@@ -126,9 +128,10 @@ pytest -v
 - `dvc metrics show` shows validation passed with 8949 of 8950 rows usable (one row has no credit limit), silhouette 0.5125, inertia 74.2337, a smallest cluster of 428 customers and a largest of 5725.
 - `dvc push` shows `4 files pushed`, `dvc pull` shows `4 files fetched and 4 files added`, and `dvc status` shows `Data and pipelines are up to date.`
 - In the experiments table, k4 has the highest silhouette score.
+- The bad-k run stops at train with `Training stopped: n_clusters must be a whole number of at least 2, got 1`.
 - The bad-data run stops at validate with `Data validation failed: only 8949 usable rows, need at least 100000`. Preprocess, train and evaluate don't run.
-- After step 6, `dvc repro` prints `Validation passed: 8949 of 8950 rows usable`, the scores are back to 0.5125 and `git status` shows no changes.
-- `pytest -v` shows 15 passed.
+- After step 6, `dvc metrics show` shows validation passed and silhouette 0.5125 again, and `git status` shows no changes.
+- `pytest -v` shows 26 passed.
 
 Experiment results:
 
@@ -174,8 +177,9 @@ dvc push -r gcs
 3. Data validation: the validate stage checks for missing columns, too few usable rows, negative values and duplicate customer IDs, and stops the pipeline before training if any check fails. The validation report and the model scores are tracked as DVC metrics.
 4. Experiments: compared 3 to 8 clusters with `dvc exp run` and kept 4, which had the highest silhouette score.
 5. Remotes: pushed and restored the data and model from the local remote and from my own Google Cloud Storage bucket, with the key kept out of Git.
-6. Tests: 15 pytest tests for validation, preprocessing, training and evaluation, including each kind of bad data. GitHub Actions runs the tests and the whole pipeline from scratch on every push to this lab.
+6. Tests: 26 pytest tests for validation, preprocessing, training and evaluation, including each kind of bad data and bad setting. GitHub Actions runs the tests and the whole pipeline from scratch on every push to this lab.
 7. Repeatable training: running the pipeline twice gave a different model file each time, even with the same data and settings. K-Means adds up results from several CPU threads in a different order each run, so the last decimal places changed. Training now uses one thread, so the same inputs give the same model file every time and `dvc repro` doesn't change `dvc.lock`. The scores didn't change.
+8. Settings checks: bad values in `params.yaml` (or passed with `-S`) stop the pipeline with a clear message. `min_rows` must be a whole number of at least 1, and `n_clusters` must be a whole number of at least 2 and smaller than the number of rows. Without this, `n_clusters=1` only failed at the evaluate stage with a scikit-learn error, and a negative `min_rows` was accepted.
 
 ## If something goes wrong
 

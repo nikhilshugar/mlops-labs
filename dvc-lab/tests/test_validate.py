@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from validate import validate
 
@@ -68,3 +69,16 @@ def test_missing_values_count_against_min_rows():
     report = validate(df, FEATURES, min_rows=100)
     assert not report["passed"]
     assert "only 99 usable rows" in report["problems"][0]
+
+
+@pytest.mark.parametrize("min_rows", [0, -5, 2.5, "abc"])
+def test_bad_min_rows_fails(min_rows):
+    report = validate(make_data(), FEATURES, min_rows=min_rows)
+    assert not report["passed"]
+    assert "min_rows must be a whole number of at least 1" in report["problems"][0]
+
+
+def test_empty_features_fail():
+    report = validate(make_data(), [], min_rows=100)
+    assert not report["passed"]
+    assert "features must be a list of column names" in report["problems"]

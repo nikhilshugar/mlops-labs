@@ -2,6 +2,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from common import load_params
 from evaluate import evaluate
@@ -59,6 +60,18 @@ def test_train_same_seed_same_model():
     first = train(data, n_clusters=3, random_state=42)
     second = train(data, n_clusters=3, random_state=42)
     assert np.allclose(first.cluster_centers_, second.cluster_centers_)
+
+
+@pytest.mark.parametrize("n_clusters", [1, 0, -2, 2.5, "four"])
+def test_train_rejects_bad_n_clusters(n_clusters):
+    with pytest.raises(ValueError, match="n_clusters must be a whole number of at least 2"):
+        train(make_clusters(), n_clusters=n_clusters, random_state=42)
+
+
+def test_train_rejects_more_clusters_than_rows():
+    # make_clusters() has 60 rows
+    with pytest.raises(ValueError, match="must be smaller than the number of rows"):
+        train(make_clusters(), n_clusters=60, random_state=42)
 
 
 def test_evaluate_reports_all_metrics():
