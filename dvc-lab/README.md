@@ -107,6 +107,8 @@ dvc exp run -n bad-k -S train.n_clusters=1
 dvc exp run -n bad-data -S data.min_rows=100000
 ```
 
+Each run prints my message saying why it stopped, then DVC prints a red `ERROR: failed to reproduce` line for that stage. That's expected, it's how DVC shows that a stage stopped the pipeline.
+
 6. Go back to the committed settings (4 clusters):
 
 ```
@@ -128,8 +130,8 @@ pytest -v
 - `dvc metrics show` shows validation passed with 8949 of 8950 rows usable (one row has no credit limit), silhouette 0.5125, inertia 74.2337, a smallest cluster of 428 customers and a largest of 5725.
 - `dvc push` shows `4 files pushed`, `dvc pull` shows `4 files fetched and 4 files added`, and `dvc status` shows `Data and pipelines are up to date.`
 - In the experiments table, k4 has the highest silhouette score.
-- The bad-k run stops at train with `Training stopped: n_clusters must be a whole number of at least 2, got 1`.
-- The bad-data run stops at validate with `Data validation failed: only 8949 usable rows, need at least 100000`. Preprocess, train and evaluate don't run.
+- The bad-k run stops at train with `Training stopped: n_clusters must be a whole number of at least 2, got 1`, followed by DVC's `ERROR: failed to reproduce 'train'` line.
+- The bad-data run stops at validate with `Data validation failed: only 8949 usable rows, need at least 100000`, followed by DVC's `ERROR: failed to reproduce 'validate'` line. Preprocess, train and evaluate don't run.
 - After step 6, `dvc metrics show` shows validation passed and silhouette 0.5125 again, and `git status` shows no changes.
 - `pytest -v` shows 26 passed.
 
