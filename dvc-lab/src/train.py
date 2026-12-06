@@ -3,6 +3,7 @@ import os
 import joblib
 import pandas as pd
 from sklearn.cluster import KMeans
+from threadpoolctl import threadpool_limits
 
 from common import MODEL_PATH, PROCESSED_PATH, load_params
 
@@ -10,7 +11,10 @@ from common import MODEL_PATH, PROCESSED_PATH, load_params
 def train(data, n_clusters, random_state):
     """Trains a K-Means model with the given number of clusters."""
     model = KMeans(n_clusters=n_clusters, n_init=10, random_state=random_state)
-    model.fit(data)
+    # one thread, so the results are added up in the same order every run
+    # and the model file is identical each time
+    with threadpool_limits(limits=1):
+        model.fit(data)
     return model
 
 

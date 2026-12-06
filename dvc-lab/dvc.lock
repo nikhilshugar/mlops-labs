@@ -94,8 +94,8 @@ stages:
       size: 414
     - path: src/train.py
       hash: md5
-      md5: 6f93bce33d96da9d5a9c1162870ed8dd
-      size: 712
+      md5: 0e6273f2818b9b1bebf59de37adcef6c
+      size: 924
     params:
       params.yaml:
         train:
@@ -104,7 +104,7 @@ stages:
     outs:
     - path: models/kmeans.pkl
       hash: md5
-      md5: d20c3d7ce8b99a5489a5997d2460e5f0
+      md5: 38c4c55d9f0b383580c72780eb7d45c1
       size: 36907
   evaluate:
     cmd: python src/evaluate.py
@@ -115,7 +115,7 @@ stages:
       size: 519337
     - path: models/kmeans.pkl
       hash: md5
-      md5: d20c3d7ce8b99a5489a5997d2460e5f0
+      md5: 38c4c55d9f0b383580c72780eb7d45c1
       size: 36907
     - path: src/common.py
       hash: md5
