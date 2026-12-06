@@ -1,139 +1,189 @@
-## Data Version Control (DVC)
+# DVC Lab 1 - Credit Card Clustering Pipeline with Data Versioning
 
-- [DVC](https://dvc.org/) is an open-source tool that serves as a powerful asset in the machine learning project toolkit, with a primary focus on data versioning.
-- **Data versioning** is a critical aspect of any ML project. It allows you to track changes and updates in your datasets over time, ensuring you can always recreate, compare, and reference specific dataset versions used in your experiments.
-- In this lab tutorial, we will be utilizing DVC with Google Cloud Storage to enhance data versioning capabilities, ensuring efficient data management and collaboration within your machine learning project.
+![DVC lab tests](https://github.com/nikhilshugar/mlops-labs/actions/workflows/dvc-lab-tests.yml/badge.svg)
 
+This is my version of DVC Lab 1 from the MLOps course. The original lab tracks one data file with DVC and pushes it to a Google Cloud bucket. I turned it into a 5-stage DVC pipeline that validates the data and trains a K-Means model, compared cluster counts with DVC experiments, set up two remotes and added tests.
 
-**top `dvc` commands** you’ll use day-to-day — grouped by purpose so you can navigate DVC confidently:
+Original lab: [course repo](https://github.com/raminmohammadi/MLOps/tree/main/Labs/Data_Labs/DVC_Labs/Lab_1)
 
----
+## What to install
 
-### 🚀 **1. Project Setup & Configuration**
+- Python 3.11 (I tested with 3.11.9 on Windows 11). On Windows, use the installer from python.org and tick "Add python.exe to PATH". On Mac, use the installer from python.org or run `brew install python@3.11`.
+- Git
 
-| Command                                              | Purpose                                                        |
-| ---------------------------------------------------- | -------------------------------------------------------------- |
-| `dvc init`                                           | Initialize a new DVC repository (use `--no-scm` if no Git)     |
-| `dvc remote add -d <name> <url>`                     | Add a remote storage (e.g., GCS, S3, Azure) and set as default |
-| `dvc remote modify <name> credentialpath <key.json>` | Configure service account or credentials for remote            |
-| `dvc config`                                         | Manage DVC configuration (local, global, or project-wide)      |
+These Python packages are installed in the setup step from `requirements.txt`:
 
----
+- dvc[gs] 3.67.1 (DVC with Google Cloud Storage support)
+- pandas 3.1.2
+- numpy 2.4.6
+- scikit-learn 1.9.1
+- pyyaml 6.0.4
+- threadpoolctl 3.8.0
+- pytest 9.2.0
 
-### 📦 **2. Data Tracking & Versioning**
+## Setup (one time)
 
-| Command                         | Purpose                                                    |
-| ------------------------------- | ---------------------------------------------------------- |
-| `dvc add <data_file_or_dir>`    | Track a dataset or directory with DVC                      |
-| `dvc remove <data_file_or_dir>` | Stop tracking a dataset                                    |
-| `dvc move <old> <new>`          | Rename a tracked dataset while keeping metadata            |
-| `dvc checkout`                  | Sync local workspace with the current version from Git/DVC |
-| `dvc status`                    | Show changes in data, pipelines, or remote cache           |
+Windows:
 
----
+```
+git clone https://github.com/nikhilshugar/mlops-labs.git
+cd mlops-labs/dvc-lab
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-### ☁️ **3. Storage & Syncing**
+Mac/Linux:
 
-| Command     | Purpose                                                        |
-| ----------- | -------------------------------------------------------------- |
-| `dvc push`  | Upload data or model files to remote storage                   |
-| `dvc pull`  | Download data or models from remote storage                    |
-| `dvc fetch` | Download data dependencies (without putting them in workspace) |
-| `dvc gc`    | Garbage collect unused cache or remote data                    |
+```
+git clone https://github.com/nikhilshugar/mlops-labs.git
+cd mlops-labs/dvc-lab
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
----
+## How to run
 
-### ⚙️ **4. Pipelines & Experiments**
+Run everything from the `dvc-lab` folder with the virtual environment active. In every new terminal, activate it again (`.venv\Scripts\activate` on Windows, `source .venv/bin/activate` on Mac/Linux). The first step needs internet to download the dataset.
 
-| Command                                                | Purpose                                                                        |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `dvc stage add -n <name> -d <input> -o <output> <cmd>` | Add a reproducible pipeline stage                                              |
-| `dvc dag`                                              | Visualize the pipeline DAG (Directed Acyclic Graph)                            |
-| `dvc exp run`                                          | Run experiments without committing changes                                     |
-| `dvc exp show`                                         | Show experiment results in a table                                             |
-| `dvc exp push/pull`                                    | Share or retrieve experiments                                                  |
+On Mac/Linux, `dvc dag` and `dvc exp show` open in a scrolling viewer. Use the arrow keys to scroll and press `q` to close it.
 
----
+1. Run the pipeline (about 10 seconds):
 
-### 📊 **5. Metrics, Params, and Plots**
+```
+dvc repro
+```
 
-| Command            | Purpose                                        |
-| ------------------ | ---------------------------------------------- |
-| `dvc metrics show` | Display tracked metrics (e.g., accuracy, loss) |
-| `dvc metrics diff` | Compare metrics between commits or experiments |
-| `dvc params diff`  | Show how parameters changed between commits    |
-| `dvc plots diff`   | Visualize and compare performance over time    |
+2. See the stages and the results:
 
----
+```
+dvc dag
+dvc metrics show
+```
 
-### 🔍 **6. Debugging & Info**
+3. Push the data and model to the local remote, delete them, and get them back. The local remote is the `storage` folder inside `dvc-lab`. `dvc push` creates it and it's not in Git.
 
-| Command           | Purpose                                                  |
-| ----------------- | -------------------------------------------------------- |
-| `dvc doctor`      | Diagnose environment issues                              |
-| `dvc version`     | Show DVC version and dependencies                        |
-| `dvc list <repo>` | List tracked files in a remote DVC repository            |
-| `dvc diff`        | Show differences in DVC-tracked data between Git commits |
+Windows:
 
----
+```
+dvc push
+Remove-Item -Recurse -Force .dvc\cache
+Remove-Item data\raw\CC_GENERAL.csv, data\processed\features.csv, models\kmeans.pkl, models\scaler.pkl
+dvc pull
+dvc status
+```
 
-### 🧹 **7. Cleanup & Maintenance**
+Mac/Linux:
 
-| Command                | Purpose                                                |
-| ---------------------- | ------------------------------------------------------ |
-| `dvc destroy`          | Completely remove DVC from a project (undo `dvc init`) |
-| `dvc unprotect <file>` | Remove DVC protection from a tracked file              |
-| `dvc cache dir`        | Show or change cache directory location                |
+```
+dvc push
+rm -rf .dvc/cache
+rm data/raw/CC_GENERAL.csv data/processed/features.csv models/kmeans.pkl models/scaler.pkl
+dvc pull
+dvc status
+```
 
----
+4. Compare 3 to 8 clusters with DVC experiments (about a minute):
 
+Windows (PowerShell):
 
-### Creating a Google Cloud Storage Bucket
-1. Navigate to [Google Cloud Console](https://console.cloud.google.com/).
-2. Ensure you've created a new project specifically for this lab.
-3. In the Navigation menu, select "Cloud Storage," then go to "Buckets," and click on "Create a new bucket."
-4. Assign a unique name to your bucket.
-5. Select the region as `us-east1`
-6. Proceed by clicking "Continue" until your new bucket is successfully created.
-7. Once the bucket is created, we need to get the credentials to connect the GCP remote to the project. Go to the `IAM & Admin` service and go to `Service Accounts` in the left sidebar.
-8. Click the `Create Service Account` button to create a new service account that you'll use to connect to the DVC project in a bit. Now you can add the name and ID for this service account and keep all the default settings. We've chosen `lab2` for the name. Click `Create and Continue` and it will show the permissions settings. Select `Owner` in the dropdown and click `Continue` or select `storage.admin`.
-9. Then add your user to have access to the service account and click `Done`. Finally, you'll be redirected to the `Service accounts` page. You’ll see your service account and you’ll be able to click on `Actions` and go to where you `Manage keys` for this service account. 
-10. Once you’ve been redirected, click the `Add Key` button and this will bring up the credentials you need to authenticate your GCP account with your project. Proceed by downloading the credentials in JSON format and securely store the file. This file will serve as the authentication mechanism for DVC when connecting to Google Cloud.
-### Installing DVC with Google Cloud Support
-- Ensure you have DVC with Google Cloud support installed on your system by using the following command:
-	`pip install dvc[gs]`
-- Note that, depending on your chosen [remote storage](https://dvc.org/doc/user-guide/data-management/remote-storage), you may need to install optional dependencies such as `[s3]`, `[azure]`, `[gdrive]`, `[gs]`, `[oss]`, `[ssh]`. To include all optional dependencies, use `[all]`.
-- Run this command to setup google cloud bucket as your storage `dvc remote add -d myremote gs://<mybucket>`
-- In order for DVC to be able to push and pull data from the remote, you need to have valid GCP credentials.
-- Run the following command for authentication `dvc remote modify --lab2 credentialpath <YOUR JSON TOKEN LOCATION>`
-### Tracking Data with DVC
-- Ensure you have downloaded the [required data](https://www.kaggle.com/datasets/arjunbhasin2013/ccdata) and placed it in the "data" folder, renaming the file to "CC_GENERAL.csv."
-- To initiate data tracking, execute the following steps:
-	1. Run the `dvc init` command to initialize DVC for your project. This will generate a `.dvc` file that stores metadata and configuration details. Your `.dvc` file config metadata will look something like this
-	```
-    [core]
-        remote = lab2
-    ['remote "lab2"']
-        url = gs://ie7374
-	```
+```
+foreach ($k in 3..8) { dvc exp run -n "k$k" -S "train.n_clusters=$k" }
+dvc exp show --only-changed
+```
 
-	dvc remote modify --git-action-gcp credentialpath git-action-gcp git-action-gcp-3e47dbac54ff.json 
-	2. Next, use `dvc add data/CC_GENERAL.csv` to instruct DVC to start tracking this specific dataset.
-	3. To ensure version control, add the generated `.dvc` file to your Git repository with `git add data/CC_GENERAL_csv.dvc`.
-	4. Also, include the `.gitignore` file located in the "data" folder in your Git repository by running `git add data/.gitignore`.
-	5. To complete the process, commit these changes with Git to record the dataset tracking configuration.
+Mac/Linux:
 
-- To push your data to the remote storage in Google Cloud, use the following DVC command: `dvc push` This command will upload your data to the Google Cloud Storage bucket specified in your DVC configuration, making it accessible and versioned in the cloud.
+```
+for k in 3 4 5 6 7 8; do dvc exp run -n "k$k" -S "train.n_clusters=$k"; done
+dvc exp show --only-changed
+```
 
-### Handling Data Changes and Hash Updates
-Whenever your dataset undergoes changes, DVC will automatically compute a new hash for the updated file. Here's how the process works:
-- **Update the Dataset:** Replace the existing "CC_GENERAL.csv" file in the "data" folder with the updated version.
-- **Update DVC Tracking:** Execute `dvc add data/CC_GENERAL.csv` again to update DVC with the new version of the dataset. When DVC computes the hash for the updated file, it will be different from the previous hash, reflecting the changes in the dataset.
-- **Commit and Push:** Commit the changes with Git and push them to your Git repository. This records the update to the dataset, including the new hash.
-- **Storage in Google Cloud:** When you run dvc push, DVC uploads the updated dataset to the Google Cloud Storage bucket specified in your DVC configuration. Each version of the dataset is stored as a distinct object within the bucket, organized for easy retrieval.
-#### Reverting to Previous Versions with Hashes
-To revert to a previous dataset version:
-- **Checkout Git Commit:** Use Git to checkout the specific commit where the desired dataset version was last committed. For example, run `git checkout <commit-hash>`
-- **Use DVC:** After checking out the Git commit, use DVC to retrieve the dataset version corresponding to that commit by running `dvc checkout`. DVC uses the stored hash to identify and fetch the correct dataset version associated with that commit.
+5. Check that bad data stops the pipeline. This asks for at least 100000 usable rows, which the data doesn't have:
 
-> 💡You can follow [this](https://www.youtube.com/watch?v=kLKBcPonMYw&list=PL7WG7YrwYcnDb0qdPl9-KEStsL-3oaEjg&pp=iAQB) tutorial to learn about DVC in detail.
+```
+dvc exp run -n bad-data -S data.min_rows=100000
+```
+
+6. Go back to the committed settings (4 clusters):
+
+```
+git restore params.yaml
+dvc repro
+```
+
+7. Run the tests:
+
+```
+pytest -v
+```
+
+## What a successful run looks like
+
+- `dvc repro` downloads the data and prints `Preprocessed 8949 rows` and `Trained K-Means with 4 clusters`. It skips validate and evaluate (`didn't change, skipping`) because their reports are committed and the data and model come out exactly the same as mine.
+- `dvc dag` shows the 5 stages in order: download, validate, preprocess, train, evaluate.
+- `dvc metrics show` shows validation passed with 8949 of 8950 rows usable (one row has no credit limit), silhouette 0.5125, inertia 74.2337, a smallest cluster of 428 customers and a largest of 5725.
+- `dvc push` shows `4 files pushed`, `dvc pull` shows `4 files fetched and 4 files added`, and `dvc status` shows `Data and pipelines are up to date.`
+- In the experiments table, k4 has the highest silhouette score.
+- The bad-data run stops at validate with `Data validation failed: only 8949 usable rows, need at least 100000`. Preprocess, train and evaluate don't run.
+- After step 6, `dvc repro` prints `Validation passed: 8949 of 8950 rows usable`, the scores are back to 0.5125 and `git status` shows no changes.
+- `pytest -v` shows 15 passed.
+
+Experiment results:
+
+| Clusters | Silhouette | Inertia | Smallest cluster | Largest cluster |
+|---|---|---|---|---|
+| 3 | 0.4893 | 93.8769 | 834 | 5786 |
+| 4 | 0.5125 | 74.2337 | 428 | 5725 |
+| 5 | 0.4694 | 61.1798 | 352 | 5274 |
+| 6 | 0.4457 | 53.0475 | 241 | 4677 |
+| 7 | 0.4138 | 47.3083 | 23 | 4350 |
+| 8 | 0.4029 | 42.2019 | 23 | 4168 |
+
+4 clusters has the highest silhouette score, so that's what `params.yaml` uses. With 7 or 8 clusters the smallest cluster is only 23 customers. The full table is in `reports/experiments.csv`.
+
+Bad data stopping the pipeline:
+
+![validation stop](assets/validation_stop.png)
+
+## Google Cloud Storage remote
+
+The second remote, `gcs`, is my own bucket (`nikhil-mlops-dvc-lab`, in us-east1 with public access blocked), so it only works with my key. The key is kept out of Git: its path is in `.dvc/config.local`, which DVC never commits, and `.gitignore` blocks `*key*.json`.
+
+Push and restore from the bucket:
+
+![gcs push](assets/gcs_push.png)
+
+The files in the bucket:
+
+![gcs bucket](assets/gcs_bucket.png)
+
+To use your own bucket instead:
+
+```
+dvc remote modify gcs url gs://<your-bucket>
+dvc remote modify --local gcs credentialpath <path-to-your-key.json>
+dvc push -r gcs
+```
+
+## Changes I made
+
+1. Fixed the setup: removed the professor's key path from `.dvc/config` and the DVC cache and lock files that were committed to Git. Made a local folder the default remote so the lab runs on any machine. Replaced the `requirements.txt` (about 200 lines copied from an Airflow environment) with only the packages this lab needs, pinned. Fixed `.gitignore`, which blocked every `.json` file.
+2. Pipeline: the original tracks one text file with `dvc add`. I added a 5-stage pipeline in `dvc.yaml` with the settings in `params.yaml`, so `dvc repro` only reruns the stages whose code, data or settings changed. It uses the credit card dataset (`CC_GENERAL.csv`) that the original README describes, downloaded from the course repo.
+3. Data validation: the validate stage checks for missing columns, too few usable rows, negative values and duplicate customer IDs, and stops the pipeline before training if any check fails. The validation report and the model scores are tracked as DVC metrics.
+4. Experiments: compared 3 to 8 clusters with `dvc exp run` and kept 4, which had the highest silhouette score.
+5. Remotes: pushed and restored the data and model from the local remote and from my own Google Cloud Storage bucket, with the key kept out of Git.
+6. Tests: 15 pytest tests for validation, preprocessing, training and evaluation, including each kind of bad data. GitHub Actions runs the tests and the whole pipeline from scratch on every push to this lab.
+7. Repeatable training: running the pipeline twice gave a different model file each time, even with the same data and settings. K-Means adds up results from several CPU threads in a different order each run, so the last decimal places changed. Training now uses one thread, so the same inputs give the same model file every time and `dvc repro` doesn't change `dvc.lock`. The scores didn't change.
+
+## If something goes wrong
+
+- `WARNING: Unable to find less in the PATH`: harmless on Windows, the output still prints.
+- `py` is not found on Windows: use `python -m venv .venv` instead, as long as `python --version` shows 3.11.
+- `dvc pull` says files are missing: run `dvc push` first. The `storage` folder isn't in Git, so it's empty on a fresh clone.
+- `Remove-Item` says access denied on `.dvc\cache`: include `-Force`. DVC makes cache files read-only.
+- `dvc push -r gcs` fails: that remote needs my key. Use the local remote, which is the default.
+- The download stage fails: check your internet connection, the dataset is downloaded from GitHub.
+- `git status` shows `dvc.lock` changed after `dvc repro`: on a different type of CPU (for example a Mac with Apple Silicon) the model file can differ in the last decimal places. The scores are the same.
+- To undo an experiment, use `git restore params.yaml` and `dvc repro`. `dvc exp apply` failed for me on Windows with a "being used by another process" error.
